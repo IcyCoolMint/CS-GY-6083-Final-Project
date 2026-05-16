@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Invitations - Snickr{% endblock %}
+
+{% block content %}
+<div class="mt-40">
+    <div class="flex-between" style="margin-bottom: 30px;">
+        <h1>Pending Invitations</h1>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    {% if invitations %}
+        <div style="margin-bottom: 20px;">
+            <p style="color: var(--text-secondary);">
+                You have {{ invitations|length }} workspace invitation(s) waiting
+            </p>
+        </div>
+
+        {% for invitation in invitations %}
+            <div class="card" style="margin-bottom: 20px;">
+                <div class="card-header">
+                    <h3>{{ invitation.workspacename }}</h3>
+                </div>
+                <div class="card-body">
+                    <p style="color: var(--text-secondary); margin-bottom: 15px;">
+                        {{ invitation.description or 'No description' }}
+                    </p>
+                    
+                    <div style="background-color: var(--bg-secondary); padding: 12px; border-radius: 4px; margin-bottom: 15px;">
+                        <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                            <strong>Invited by:</strong> {{ invitation.sendername }}
+                        </p>
+                        <p style="margin: 5px 0 0 0; font-size: 13px; color: var(--text-secondary);">
+                            <strong>Date:</strong> {{ invitation.timestampsent.strftime('%Y-%m-%d %H:%M') }}
+                        </p>
+                    </div>
+                </div>
+                <div class="card-footer" style="display: flex; gap: 10px;">
+                    <form action="{{ url_for('accept_invitation', workspace_id=invitation.workspaceid) }}" 
+                          method="POST" style="display: inline;">
+                        <button type="submit" class="btn btn-success">Accept Invitation</button>
+                    </form>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Decline</a>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="card text-center" style="padding: 40px;">
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                You don't have any pending workspace invitations.
+            </p>
+            <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 20px;">
+                When someone invites you to a workspace, the invitation will appear here.
+            </p>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.btn-outline-secondary {
+    background-color: transparent;
+    color: var(--secondary-color);
+    border: 1px solid var(--secondary-color);
+}
+
+.btn-outline-secondary:hover {
+    background-color: var(--secondary-color);
+    color: white;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}#{{ channel.channelname }} - Snickr{% endblock %}
+
+{% block content %}
+<div class="mt-40">
+    <!-- Header Section -->
+    <div class="flex-between" style="margin-bottom: 30px;">
+        <div>
+            <!-- Clickable Channel Header -->
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <h1 id="channelHeader" 
+                    onclick="openModal('viewMembersModal')" 
+                    style="cursor: pointer; margin: 0; transition: color 0.2s;"
+                    onmouseover="this.style.color='var(--primary-color)'"
+                    onmouseout="this.style.color='inherit'">
+                    #{{ channel.channelname }}
+                </h1>
+                <span class="badge" style="background: var(--bg-secondary); cursor: pointer;" onclick="openModal('viewMembersModal')">
+                    {{ channel_members|length }} members
+                </span>
+            </div>
+            
+            <p style="color: var(--text-secondary); margin-top: 8px;">
+                {{ channel.description or 'No description' }} 
+                | Type: <strong>{{ channel.channeltype }}</strong>
+                | Created by <strong>{{ channel.creatorname }}</strong>
+            </p>
+        </div>
+
+        {% if channel.channeltype == 'private' %}
+            <div>
+                <button class="btn btn-secondary" onclick="openModal('inviteChannelModal')">
+                    + Invite Member
+                </button>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Full Width Message Container -->
+    <div class="channel-container" style="display: flex; flex-direction: column; gap: 20px;">
+        
+        <!-- Messages Display Card -->
+        <div class="card" style="min-height: 500px; display: flex; flex-direction: column;">
+            <div class="card-header">
+                <h3>Messages</h3>
+            </div>
+            <div class="card-body" id="message-container" style="flex-grow: 1; overflow-y: auto; max-height: 60vh;">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="message" style="margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--bg-secondary);">
+                            <div class="message-header" style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                <span class="message-author" style="font-weight: bold; color: var(--primary-color);">
+                                    {{ message.nickname or message.username }}
+                                </span>
+                                <span class="message-timestamp" style="font-size: 0.85rem; color: var(--text-secondary);">
+                                    {{ message.timestampcreated }}
+                                </span>
+                            </div>
+                            <div class="message-body" style="line-height: 1.5; word-wrap: break-word;">
+                                {{ message.body }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="text-align: center; padding: 60px 0;">
+                        <p style="color: var(--text-secondary); font-size: 1.1rem;">
+                            No messages yet. Start the conversation!
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Message Posting Section -->
+        <div class="card">
+            <div class="card-body">
+                <form id="messageForm" 
+                      data-workspace-id="{{ workspace_id }}" 
+                      data-channel-name="{{ channel.channelname }}">
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <textarea class="form-control" name="body" 
+                                  placeholder="Message #{{ channel.channelname }}" 
+                                  rows="3" required 
+                                  style="resize: none; border-radius: 8px;"></textarea>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <a href="{{ url_for('view_workspace', workspace_id=workspace_id) }}" class="btn btn-secondary">
+                            ← Back to Workspace
+                        </a>
+                        <button type="submit" class="btn btn-primary">Send Message</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: View Channel Members -->
+<div id="viewMembersModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 450px; width: 90%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--bg-secondary); padding-bottom: 15px;">
+            <h3 style="margin: 0;">Channel Members</h3>
+            <button type="button" onclick="closeModal('viewMembersModal')" 
+                    style="background: none; border: none; font-size: 28px; cursor: pointer; color: var(--text-secondary);">&times;</button>
+        </div>
+
+        <div style="max-height: 400px; overflow-y: auto; padding-right: 10px;">
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for member in channel_members %}
+                    <li style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px; padding: 8px; border-radius: 8px; transition: background 0.2s;">
+                        <!-- User Avatar -->
+                        <div style="width: 40px; height: 40px; background-color: var(--primary-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; flex-shrink: 0;">
+                            {{ (member.nickname or member.username)[0] | upper }}
+                        </div>
+                        <div style="overflow: hidden;">
+                            <div style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                {{ member.nickname or member.username }}
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                                @{{ member.username }}
+                            </div>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+        <div style="margin-top: 20px; text-align: right; border-top: 1px solid var(--bg-secondary); padding-top: 15px;">
+            <button class="btn btn-secondary" onclick="closeModal('viewMembersModal')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Invite Member (Private Channels Only) -->
+{% if channel.channeltype == 'private' %}
+<div id="inviteChannelModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 400px; width: 90%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0;">Invite to #{{ channel.channelname }}</h3>
+            <button type="button" onclick="closeModal('inviteChannelModal')"
+                    style="background: none; border: none; font-size: 28px; cursor: pointer;">&times;</button>
+        </div>
+
+        {% if invitable_members %}
+            <div class="form-group">
+                <label for="inviteMemberSelect">Select a workspace member</label>
+                <select class="form-control" id="inviteMemberSelect" style="margin-top: 10px;">
+                    <option value="">— choose a member —</option>
+                    {% for member in invitable_members %}
+                        <option value="{{ member.UserID }}">
+                            {{ member.Nickname or member.Username }} (@{{ member.Username }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+                <button class="btn btn-primary" style="flex: 1;"
+                        onclick="inviteToChannel('{{ workspace_id }}', '{{ channel.channelname }}')">
+                    Add to Channel
+                </button>
+                <button class="btn btn-secondary" onclick="closeModal('inviteChannelModal')">Cancel</button>
+            </div>
+        {% else %}
+            <p style="color: var(--text-secondary); text-align: center; padding: 20px 0;">
+                All workspace members are already in this channel.
+            </p>
+            <button class="btn btn-secondary" onclick="closeModal('inviteChannelModal')" style="width: 100%;">
+                Close
+            </button>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<style>
+/* Modal Overlay */
+.modal {
+    position: fixed;
+    z-index: 2000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.6);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Modal Box */
+.modal-content {
+    background-color: var(--bg-primary);
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+/* Message Scrollbar Styling */
+#message-container::-webkit-scrollbar {
+    width: 6px;
+}
+#message-container::-webkit-scrollbar-thumb {
+    background: var(--bg-secondary);
+    border-radius: 10px;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const messageForm = document.getElementById('messageForm');
+    if (messageForm) {
+        messageForm.addEventListener('submit', postMessage);
+    }
+    
+    // Auto-scroll to bottom of messages
+    const container = document.getElementById('message-container');
+    if (container) {
+        container.scrollTop = container.scrollHeight;
+    }
+});
+
+function inviteToChannel(workspaceId, channelName) {
+    const select = document.getElementById('inviteMemberSelect');
+    const userId = select.value;
+
+    if (!userId) {
+        showAlert('Please select a member to invite', 'warning');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('user_id', userId);
+
+    fetch(`/workspace/${workspaceId}/channel/${channelName}/invite`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeModal('inviteChannelModal');
+            showAlert(data.message, 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showAlert(data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('Error inviting member', 'danger');
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}{{ workspace.name }} - Snickr{% endblock %}
+
+{% block content %}
+<div class="mt-40">
+    <div class="flex-between" style="margin-bottom: 30px;">
+        <div>
+            <h1>{{ workspace.name }}</h1>
+            <p style="color: var(--text-secondary);">{{ workspace.description or 'No description' }}</p>
+        </div>
+        <div>
+            <a href="{{ url_for('create_channel', workspace_id=workspace.workspaceid) }}" 
+               class="btn btn-primary">+ New Channel</a>
+            <a href="{{ url_for('view_members', workspace_id=workspace.workspaceid) }}" 
+               class="btn btn-info">👥 Members</a>
+            <button onclick="openModal('nicknameModal')" class="btn btn-secondary">Change Nickname</button>
+            {% if is_admin %}
+                <button onclick="openModal('inviteModal')" class="btn btn-secondary">Invite</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Channels</h3>
+        </div>
+        <div class="card-body">
+            {% if channels %}
+                <ul class="channel-list">
+                    {% for channel in channels %}
+                        {% if channel.channeltype != 'direct' %}
+                            <li class="channel-item {{ channel.channeltype }}">
+                                <a href="{{ url_for('view_channel', workspace_id=workspace.workspaceid, channel_name=channel.channelname) }}">
+                                    <strong>{{ channel.channelname }}</strong>
+                                </a>
+                                <small style="display: block; color: var(--text-secondary); margin-left: 20px;">
+                                    {{ channel.description or 'No description' }}
+                                </small>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="color: var(--text-secondary);">No channels yet. Create one to get started!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if is_admin %}
+        <div class="card mt-20">
+            <div class="card-header">
+                <h3>Members</h3>
+            </div>
+            <div class="card-body">
+                <p style="font-size: 14px; color: var(--text-secondary);">
+                    View and manage workspace members
+                </p>
+            </div>
+        </div>
+
+        <div class="card mt-20">
+            <div class="card-header">
+                <h3>Pending Invitations</h3>
+            </div>
+            <div class="card-body">
+                {% if invitations %}
+                    <ul style="list-style: none;">
+                        {% for inv in invitations %}
+                            <li style="padding: 10px; border-bottom: 1px solid var(--border-color);">
+                                <strong>{{ inv.email }}</strong>
+                                <small style="display: block; color: var(--text-secondary);">
+                                    Invited by {{ inv.sendername }} on {{ inv.timestampsent.strftime('%Y-%m-%d %H:%M') }}
+                                </small>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p style="color: var(--text-secondary);">No pending invitations</p>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Invite Modal -->
+{% if is_admin %}
+<div id="inviteModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 400px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Invite to Workspace</h3>
+            <button type="button" class="modal-close" onclick="closeModal('inviteModal')" style="background: none; border: none; font-size: 20px; cursor: pointer;">×</button>
+        </div>
+        
+        <form id="invitationForm" data-workspace-id="{{ workspace.workspaceid }}">
+            <div class="form-group">
+                <label for="inviteEmail">Email Address</label>
+                <input type="email" class="form-control" id="inviteEmail" name="email" 
+                       placeholder="user@example.com" required>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">Send Invitation</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('inviteModal')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Nickname Modal -->
+<div id="nicknameModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 400px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>Change Nickname</h3>
+            <button type="button" class="modal-close" onclick="closeModal('nicknameModal')" style="background: none; border: none; font-size: 20px; cursor: pointer;">×</button>
+        </div>
+        
+        <form id="nicknameForm" data-workspace-id="{{ workspace.workspaceid }}">
+            <div class="form-group">
+                <label for="nicknameInput">Nickname (optional)</label>
+                <input type="text" class="form-control" id="nicknameInput" name="nickname" 
+                       placeholder="Enter your nickname in this workspace" maxlength="255">
+                <small class="text-muted">Leave blank to use your username</small>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">Update Nickname</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('nicknameModal')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.modal {
+    position: fixed;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background-color: var(--bg-primary);
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    width: 90%;
+}
+</style>
+{% endblock %}

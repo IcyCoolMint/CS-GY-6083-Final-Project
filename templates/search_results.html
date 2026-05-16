@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results - Snickr{% endblock %}
+
+{% block content %}
+<div class="mt-40">
+    <div class="flex-between" style="margin-bottom: 30px;">
+        <h1>Search Results</h1>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('search') }}" style="display: flex; gap: 10px;">
+                <input type="text" name="q" class="form-control" placeholder="Search messages..." 
+                       value="{{ keyword }}" style="flex: 1;">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </form>
+        </div>
+    </div>
+
+    {% if results %}
+        <div style="margin-bottom: 20px;">
+            <p style="color: var(--text-secondary);">
+                Found {{ results|length }} message(s) containing "{{ keyword }}"
+            </p>
+        </div>
+
+        {% for result in results %}
+            <div class="card" style="margin-bottom: 15px;">
+                <div class="card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                    <a href="{{ url_for('view_channel', workspace_id=result.workspaceid, channel_name=result.channelname) }}"
+                       style="color: var(--primary-color); text-decoration: none;">
+                        #{{ result.channelname }}
+                    </a>
+                    <small style="color: var(--text-secondary); margin-left: 10px;">
+                        by {{ result.username }}
+                    </small>
+                </div>
+                <div class="card-body">
+                    <p>{{ result.body }}</p>
+                    <small style="color: var(--text-secondary);">
+                        {{ result.timestampcreated }}
+                    </small>
+                </div>
+            </div>
+        {% endfor %}
+    {% elif keyword %}
+        <div class="card text-center" style="padding: 40px;">
+            <p style="color: var(--text-secondary);">
+                No messages found containing "{{ keyword }}"
+            </p>
+        </div>
+    {% else %}
+        <div class="card text-center" style="padding: 40px;">
+            <p style="color: var(--text-secondary);">
+                Enter a keyword to search messages
+            </p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
